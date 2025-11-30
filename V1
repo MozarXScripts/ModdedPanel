@@ -1,0 +1,169 @@
+--// MODDED GAME PANEL (FINAL FIXED VERSION)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local humanoid = char:WaitForChild("Humanoid")
+local hrp = char:WaitForChild("HumanoidRootPart")
+
+-----------------------------------------------------------
+-- GUI CREATION
+-----------------------------------------------------------
+
+local ScreenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+ScreenGui.ResetOnSpawn = false
+
+local Panel = Instance.new("Frame", ScreenGui)
+Panel.Size = UDim2.new(0, 220, 0, 220)
+Panel.Position = UDim2.new(0.05, 0, 0.3, 0)
+Panel.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Panel.BorderSizePixel = 0
+Panel.Active = true
+Panel.Draggable = true
+
+local UIStroke = Instance.new("UIStroke", Panel)
+UIStroke.Color = Color3.fromRGB(0, 170, 255)
+UIStroke.Thickness = 2
+UIStroke.Transparency = 0.5
+
+-- Title
+local Title = Instance.new("TextLabel", Panel)
+Title.Size = UDim2.new(0, 180, 0, 30) -- leave space for arrow
+Title.Position = UDim2.new(0, 10, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Modded Game Panel"
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 20
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Arrow (properly spaced)
+local Arrow = Instance.new("TextButton", Panel)
+Arrow.Size = UDim2.new(0, 30, 0, 30)
+Arrow.Position = UDim2.new(0, 195, 0, 0) -- fixed 195px from left
+Arrow.Text = "▼"
+Arrow.BackgroundTransparency = 1
+Arrow.TextSize = 25
+Arrow.Font = Enum.Font.GothamBold
+Arrow.TextColor3 = Color3.fromRGB(255,255,255)
+
+-- Container for buttons
+local ButtonContainer = Instance.new("Frame", Panel)
+ButtonContainer.Size = UDim2.new(1, -10, 1, -65) -- leave space for bottom label
+ButtonContainer.Position = UDim2.new(0, 5, 0, 35)
+ButtonContainer.BackgroundTransparency = 1
+
+local UIList = Instance.new("UIListLayout", ButtonContainer)
+UIList.SortOrder = Enum.SortOrder.LayoutOrder
+UIList.Padding = UDim.new(0, 6)
+
+-- Button creator
+local function CreateButton(text)
+	local b = Instance.new("TextButton", ButtonContainer)
+	b.Size = UDim2.new(1, 0, 0, 30)
+	b.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+	b.BorderSizePixel = 0
+	b.TextColor3 = Color3.fromRGB(20,20,20)
+	b.TextScaled = true
+	b.Font = Enum.Font.GothamSemibold
+	b.Text = text
+	local corner = Instance.new("UICorner", b)
+	corner.CornerRadius = UDim.new(0,6)
+	return b
+end
+
+local NoclipBtn = CreateButton("Noclip (Toggle)")
+local SaveBtn = CreateButton("Save Position")
+local TeleBtn = CreateButton("Teleport to Saved")
+local JumpBoostBtn = CreateButton("Jump Boost: OFF")
+
+-- Bottom Label
+local BottomLabel = Instance.new("TextLabel", Panel)
+BottomLabel.Size = UDim2.new(1, -10, 0, 20)
+BottomLabel.Position = UDim2.new(0, 5, 1, -25)
+BottomLabel.BackgroundTransparency = 1
+BottomLabel.Text = "Made by Calzone0131"
+BottomLabel.Font = Enum.Font.GothamBlack
+BottomLabel.TextSize = 14
+BottomLabel.TextColor3 = Color3.fromRGB(200,200,200)
+BottomLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+-----------------------------------------------------------
+-- MINIMIZE SYSTEM
+-----------------------------------------------------------
+
+local minimized = false
+Arrow.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	Arrow.Text = minimized and "▲" or "▼"
+	ButtonContainer.Visible = not minimized
+	BottomLabel.Visible = true
+	Panel.Size = minimized and UDim2.new(0,220,0,55) or UDim2.new(0,220,0,220)
+end)
+
+-----------------------------------------------------------
+-- NOCLIP SYSTEM
+-----------------------------------------------------------
+
+local noclip = false
+NoclipBtn.MouseButton1Click:Connect(function()
+	noclip = not noclip
+	NoclipBtn.Text = noclip and "Noclip: ON" or "Noclip (Toggle)"
+end)
+
+RunService.Stepped:Connect(function()
+	if noclip and player.Character then
+		for _, v in pairs(player.Character:GetDescendants()) do
+			if v:IsA("BasePart") then
+				v.CanCollide = false
+			end
+		end
+	end
+end)
+
+-----------------------------------------------------------
+-- SAVE + TELEPORT SYSTEM
+-----------------------------------------------------------
+
+local savedCF = nil
+
+SaveBtn.MouseButton1Click:Connect(function()
+	if hrp then
+		savedCF = hrp.CFrame
+		SaveBtn.Text = "Saved!"
+		task.wait(0.5)
+		SaveBtn.Text = "Save Position"
+	end
+end)
+
+TeleBtn.MouseButton1Click:Connect(function()
+	if savedCF and hrp then
+		hrp.Anchored = true
+		hrp.CFrame = savedCF
+		task.wait(0.05)
+		hrp.Anchored = false
+		TeleBtn.Text = "Teleported!"
+		task.wait(0.5)
+		TeleBtn.Text = "Teleport to Saved"
+	end
+end)
+
+-----------------------------------------------------------
+-- JUMP BOOST
+-----------------------------------------------------------
+
+local jumpBoostEnabled = false
+local originalJump = humanoid.JumpHeight
+
+JumpBoostBtn.MouseButton1Click:Connect(function()
+	jumpBoostEnabled = not jumpBoostEnabled
+	if jumpBoostEnabled then
+		humanoid.JumpHeight = 100 -- safe boost
+		JumpBoostBtn.Text = "Jump Boost: ON"
+	else
+		humanoid.JumpHeight = originalJump
+		JumpBoostBtn.Text = "Jump Boost: OFF"
+	end
+end)
